@@ -18,6 +18,10 @@
         <Icon v-perm="'email:delete'" class="icon delete" icon="fluent:mail-read-20-regular" width="21" height="21"
               v-if="getSelectedMailsIds().length > 0 && showUnread"
               @click="handleRead"/>
+        <el-tooltip v-if="['email'].includes(props.type) && getSelectedMailsIds().length > 0" :content="t('addToBlacklist')" placement="bottom">
+          <Icon class="icon blacklist" icon="mdi:email-block" width="20" height="20"
+                @click="handleAddToBlacklist"/>
+        </el-tooltip>
       </div>
 
       <div class="header-right">
@@ -247,6 +251,7 @@ import {useI18n} from "vue-i18n";
 import {EmailUnreadEnum} from "@/enums/email-enum.js";
 import { UseVirtualList } from '@vueuse/components'
 import { useScroll } from '@vueuse/core'
+import { settingQuery, setBlackList } from "@/request/setting.js";
 
 const props = defineProps({
   getEmailList: Function,
@@ -419,7 +424,7 @@ watch(scrollbarRef, () => {
   updateHasScrollbar();
 })
 
-// 强制刷新 (itemHeight 更改后虚拟滚动列表不会自己更新)
+// 強制刷新 (itemHeight 更改後虛擬滾動列表不會自己更新)
 watch(itemHeight, () => {
   keyCount.value ++
 })
@@ -449,7 +454,7 @@ watch(noLoading, (isNoLoading) => {
 })
 
 
-// 监听是否到达底部
+// 監聽是否到達底部
 watch(() => arrivedState.bottom, (isBottom) => {
   if (isBottom && !loading.value) {
     loadData();
@@ -606,6 +611,57 @@ const handleRead = () => {
   const emailIds = getSelectedMailsIds();
   props.emailRead(emailIds);
   localRead(emailIds);
+}
+
+const handleAddToBlacklist = async () => {
+  const selectedIds = getSelectedMailsIds();
+  const selectedEmails = emailList.filter(item => selectedIds.includes(item.emailId));
+  
+  // 收集所有發件人邮箱（去重）
+  const senderEmails = [...new Set(selectedEmails.map(e => e.sendEmail).filter(Boolean))];
+  
+  if (senderEmails.length === 0) {
+    ElMessage({
+      message: t('addToBlacklistFailed'),
+      type: 'warning',
+      plain: true
+    });
+    return;
+  }
+  
+  try {
+    // 获取当前设置
+    const setting = await settingQuery();
+    const currentBlackFrom = setting.blackFrom ? setting.blackFrom.split(',').filter(Boolean) : [];
+    
+    // 合并新的发件人（去重）
+    const newBlackFrom = [...new Set([...currentBlackFrom, ...senderEmails])];
+    
+    // 更新黑名单
+    await setBlackList({
+      blackFrom: newBlackFrom.join(','),
+      blackSubject: setting.blackSubject || '',
+      blackContent: setting.blackContent || ''
+    });
+    
+    ElMessage({
+      message: t('addToBlacklistSuccess', { email: senderEmails.join(', ') }),
+      type: 'success',
+      plain: true
+    });
+    
+    // 取消选中状态
+    selectedEmails.forEach(email => {
+      email.checked = false;
+    });
+  } catch (e) {
+    console.error(e);
+    ElMessage({
+      message: t('addToBlacklistFailed'),
+      type: 'error',
+      plain: true
+    });
+  }
 }
 
 function emailRead(emailId) {
@@ -774,7 +830,7 @@ function handleCheckAllChange(val) {
   isIndeterminate.value = false;
 }
 
-// 获取选中的邮件列表id
+// 獲取選中的郵件列表id
 function getSelectedMailsIds() {
   return emailList.filter(item => item.checked).map(item => item.emailId);
 }
@@ -1062,7 +1118,7 @@ function renderHighlight(value) {
   }
 
   @media (pointer: coarse) {
-    /* 触屏 */
+    /* 觸屏 */
     user-select: none;
   }
   &.all-email {
