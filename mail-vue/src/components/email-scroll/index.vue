@@ -18,10 +18,13 @@
         <Icon v-perm="'email:delete'" class="icon delete" icon="fluent:mail-read-20-regular" width="21" height="21"
               v-if="getSelectedMailsIds().length > 0 && showUnread"
               @click="handleRead"/>
-        <el-tooltip v-if="['email'].includes(props.type) && getSelectedMailsIds().length > 0" :content="t('addToBlacklist')" placement="bottom">
-          <Icon class="icon blacklist" icon="ion:ban-outline" width="20" height="20"
-                @click="handleAddToBlacklist"/>
-        </el-tooltip>
+        <Icon v-if="getSelectedMailsIds().length > 0" 
+              class="icon blacklist" 
+              icon="ion:ban-outline" 
+              width="20" 
+              height="20"
+              @click="handleAddToBlacklist"
+              :title="t('addToBlacklist')"/>
       </div>
 
       <div class="header-right">
