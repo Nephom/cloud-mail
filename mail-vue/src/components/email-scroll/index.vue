@@ -19,7 +19,7 @@
               v-if="getSelectedMailsIds().length > 0 && showUnread"
               @click="handleRead"/>
         <el-tooltip v-if="['email'].includes(props.type) && getSelectedMailsIds().length > 0" :content="t('addToBlacklist')" placement="bottom">
-          <Icon class="icon blacklist" icon="mdi:email-block" width="20" height="20"
+          <Icon class="icon blacklist" icon="ion:ban-outline" width="20" height="20"
                 @click="handleAddToBlacklist"/>
         </el-tooltip>
       </div>
